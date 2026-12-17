@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101223">
+  <title>IELTS BuBU · Ôn từ vựng</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='1' y='1' width='14' height='14' fill='%23c5fb86'/%3E%3Cpath d='M1 0h14v1H1zm0 15h14v1H1zM0 1h1v14H0zm15 0h1v14h-1z' fill='%23101223'/%3E%3Cpath d='M5 3h5v1h1v3h-1v1h1v4h-1v1H5V3zm2 2v2h2V5H7zm0 4v2h2V9H7z' fill='%23101223'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var theme = "dark";
+      try { theme = localStorage.getItem("ielts-bubu-theme") || "dark"; } catch (e) {}
+      if (theme !== "light" && theme !== "dark") theme = "dark";
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pronunciation.css?v=1">
+  <link rel="stylesheet" href="/grammar.css">
+  <script src="/app.js" defer></script>
+  <script src="/practice.js" defer></script>
+  <script src="/pronunciation-data.js?v=1" defer></script>
+  <script src="/pronunciation.js?v=1" defer></script>
+  <script src="/grammar-data.js" defer></script>
+  <script src="/grammar.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" id="home"><span class="brand-icon" aria-hidden="true">B</span><span>IELTS <b>BuBU</b><small>Từ vựng mỗi ngày</small></span></a>
+      <nav aria-label="Điều hướng chính">
+        <button type="button" data-view="learn"><span aria-hidden="true">▣</span>Từ vựng</button>
+        <button type="button" data-view="practice"><span aria-hidden="true">▷</span>Luyện tập</button>
+        <button type="button" data-view="progress"><span aria-hidden="true">▥</span>Tiến độ</button>
+        <button type="button" data-view="pronunciation"><span aria-hidden="true">♪</span>Âm cuối</button>
+        <button type="button" data-view="grammar"><span aria-hidden="true">≡</span>Ngữ pháp</button>
+      </nav>
+      <section class="side-set" aria-labelledby="deck-heading">
+        <h2 id="deck-heading">Bộ từ đang học</h2>
+        <details id="deck-picker" class="deck-picker">
+          <summary aria-labelledby="deck-title deck-meta"><strong id="deck-title">Đang tải…</strong><span id="deck-meta"></span></summary>
+          <div id="deck-options" class="deck-options"></div>
+        </details>
+        <button class="button secondary collection-shortcut" type="button" data-action="open-collection" aria-pressed="false">Từ bài đọc &amp; bài nghe <span aria-hidden="true">→</span></button>
+        <section class="review-schedule" id="review-schedule" aria-labelledby="review-heading" hidden>
+          <h3 id="review-heading">Lịch ôn</h3>
+          <p id="review-summary" role="status"></p>
+          <ul id="review-list" class="review-list"></ul>
+        </section>
+      </section>
+      <button type="button" class="button side-add" data-action="add"><span aria-hidden="true">+</span> Thêm từ</button>
+      <button type="button" class="button secondary side-import" data-action="import">Nhập bộ JSON</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <span class="storage"><span aria-hidden="true"></span> Lưu trên máy</span>
+    </aside>
+
+    <main id="main">
+      <header class="top">
+        <span id="breadcrumb">TỪ VỰNG</span>
+        <div class="top-right">
+          <time id="today"></time>
+          <button type="button" class="button secondary theme-toggle" id="theme-toggle" data-action="toggle-theme" aria-label="Chuyển giao diện sáng hoặc tối">
+            <span class="theme-glyph" aria-hidden="true">☀</span><span>Sáng</span>
+          </button>
+        </div>
+      </header>
+      <p id="notification" class="notification" role="status" hidden></p>
+      <div id="content" aria-busy="true"><p>Đang tải bộ từ…</p></div>
+    </main>
+  </div>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="word-form">
+      <div class="dialog-head"><h2 id="editor-title">Thêm từ vựng</h2><button type="button" class="icon-button" data-action="close" aria-label="Đóng biểu mẫu">×</button></div>
+      <p class="muted" id="editor-deck-note">Cùng ngày và cùng tên bộ sẽ được lưu chung một bộ từ.</p>
+      <div class="form-grid">
+        <label>Từ tiếng Anh<input name="word" required maxlength="160" placeholder="resilient"></label>
+        <label>Từ loại<input name="pos" required maxlength="35" placeholder="adj."></label>
+        <label>Ngày học<input name="date" type="date" required></label>
+        <label>Tên bộ từ<input name="deck" required maxlength="100" list="deck-names" placeholder="Từ mới"></label>
+        <datalist id="deck-names"></datalist>
+        <label>Phiên âm IPA<input name="ipa" required placeholder="/rɪˈzɪliənt/"></label>
+        <label>Nghĩa tiếng Việt<input name="vi" required placeholder="kiên cường, có khả năng hồi phục"></label>
+        <label class="wide">Định nghĩa tiếng Anh<input name="en" required></label>
+        <label class="wide">Câu ví dụ tiếng Anh<input name="example" required></label>
+        <label class="wide">Bản dịch câu ví dụ<input name="translation" required></label>
+        <label>Đồng nghĩa<input name="syn"></label>
+        <label>Trái nghĩa<input name="ant"></label>
+        <label class="wide">Word forms<input name="forms" placeholder="resilient (adj.), resilience (n.)"></label>
+        <p class="muted wide related-edit-note">Để bổ sung IPA và nghĩa cho một từ liên quan, nhập theo mẫu <span lang="en">resilience (n.) [/rɪˈzɪliəns/ | khả năng phục hồi]</span>.</p>
+        <details class="wide" id="usage-editor"><summary>Ghi chú Reading, Listening và Writing</summary>
+          <div class="form-grid usage-form">
+            <label class="wide">Gặp từ trong
+              <select name="origin"><option value="">Chưa ghi nguồn</option><option value="reading">Reading</option><option value="listening">Listening</option></select>
+            </label>
+            <label class="wide">Reading<textarea name="readingNote" rows="2" maxlength="1600" placeholder="Cách nhận ra từ hoặc cụm diễn đạt lại trong bài đọc"></textarea></label>
+            <label class="wide">Listening<textarea name="listeningNote" rows="2" maxlength="1600" placeholder="Ngữ cảnh, âm dễ bỏ sót hoặc dạng số nhiều"></textarea></label>
+            <label class="wide">Writing<textarea name="writingNote" rows="3" maxlength="1600" placeholder="Cụm từ và câu mẫu phù hợp khi viết"></textarea></label>
+          </div>
+        </details>
+        <details class="wide"><summary>Thêm đáp án chấp nhận</summary>
+          <p class="muted">Phân cách đáp án bằng dấu |. Có thể thêm bản dịch khác hoặc dạng chia của từ.</p>
+          <div class="form-grid">
+            <label>Từ hoặc cụm từ tiếng Anh<input name="aliasesEn"></label>
+            <label>Nghĩa tiếng Việt<input name="aliasesVi"></label>
+            <label class="wide">Câu dịch tiếng Anh khác<input name="sentenceEn"></label>
+            <label class="wide">Câu dịch tiếng Việt khác<input name="sentenceVi"></label>
+            <label class="wide">Dạng từ chấp nhận khi đặt câu hoặc điền từ<input name="wordUsage" placeholder="admit | admitted | admitting"></label>
+          </div>
+        </details>
+      </div>
+      <p id="form-status" role="status" class="error"></p>
+      <div class="actions"><button type="button" class="button secondary" data-action="close">Hủy</button><button class="button primary" type="submit">Lưu từ</button></div>
+    </form>
+  </dialog>
+  <dialog id="pronunciation-dialog" aria-labelledby="pronunciation-title">
+    <div class="dialog-head">
+      <h2 id="pronunciation-title" lang="en"></h2>
+      <form method="dialog"><button type="submit" class="icon-button" aria-label="Đóng phát âm" autofocus>×</button></form>
+    </div>
+    <div id="pronunciation-detail"></div>
+    <p id="pronunciation-status" class="error" role="status" hidden></p>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,72 @@
+.grammar { max-width: 1070px; }
+.grammar h1 { scroll-margin-top: 14px; margin: 0 0 8px; }
+.grammar h2 { font-size: clamp(22px, 3vw, 28px); }
+.grammar h3 { font-size: 22px; margin: 0; }
+.grammar p, .grammar li {
+  font: 15px/1.54 "Segoe UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.grammar-header { margin-bottom: 22px; }
+.grammar-header p { max-width: 64ch; margin: 0 0 14px; color: var(--muted); }
+.grammar-header nav, .grammar-situations { display: flex; flex-wrap: wrap; gap: 8px; }
+.grammar-header .button { text-decoration: none; }
+.grammar-panel {
+  scroll-margin-top: 16px;
+  margin-bottom: 16px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.grammar-panel > p { margin: 6px 0 14px; color: var(--muted); }
+.grammar-situations { margin: 13px 0 15px; }
+.grammar-situations button[aria-pressed="true"] { border-color: var(--accent-text); color: var(--accent-text); }
+.grammar-examples { margin: 5px 0 0; }
+.grammar-examples > div {
+  display: grid;
+  grid-template-columns: minmax(125px, .42fr) minmax(0, 1fr);
+  gap: 5px 13px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 9px 0;
+}
+.grammar-examples dd { margin: 0; }
+.grammar-examples dt small { display: block; color: var(--blue); font-weight: 400; }
+.grammar-examples p { margin: 0 0 3px; }
+.grammar p.grammar-english, .grammar-examples p[lang] { font-weight: 600; }
+.grammar-examples .pronunciation-audio, .grammar-form .pronunciation-audio { margin-top: 4px; min-height: 37px; font-size: 18px; }
+.grammar-tip { background: var(--panel-inset); padding: 8px 11px; border-left: 3px solid var(--border-strong); }
+.grammar-time-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.grammar-time-group { min-width: 0; background: var(--panel-inset); padding: 10px; }
+.grammar-time-group h3 { margin-bottom: 5px; color: var(--accent-text); }
+.grammar-form { border-top: 1px solid var(--border-subtle); }
+.grammar-form summary { padding: 8px 0; color: var(--text); overflow-wrap: anywhere; }
+.grammar-form summary code {
+  display: block;
+  color: var(--blue);
+  font: 12px/1.4 var(--font-ipa);
+  padding-left: 14px;
+}
+.grammar-form > div { padding-bottom: 8px; }
+.grammar-form p { margin: 4px 0; }
+.grammar-notes { margin-top: 14px; }
+.grammar-notes ul { margin: 4px 0; padding-left: 20px; }
+.grammar li + li { margin-top: 5px; }
+#grammar-quiz { padding: 12px; background: var(--panel-inset); }
+.grammar-progress { margin: 0 0 5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.grammar .grammar-blank { margin: 7px 0 10px; font-size: 17px; }
+.grammar-choices { display: flex; flex-wrap: wrap; gap: 7px; }
+.grammar-choice[data-result="correct"] { border-color: var(--answer-right-border); background: var(--answer-right-bg); color: var(--answer-right); }
+.grammar-choice[data-result="wrong"] { border-color: var(--answer-wrong-border); background: var(--answer-wrong-bg); color: var(--answer-wrong); }
+.grammar-choice[aria-disabled="true"] { cursor: default; }
+.grammar-feedback { margin: 12px 0 9px; padding-left: 9px; border-left: 3px solid var(--blue); }
+.grammar-feedback p { margin: 2px 0; }
+.grammar-sources { color: var(--muted); }
+.grammar-sources a { color: var(--blue); }
+@media (max-width: 850px) {
+  .grammar-time-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .sidebar nav[aria-label="Điều hướng chính"] { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .grammar-examples > div { grid-template-columns: 1fr; }
+  .grammar-time-group h3 { margin-bottom: 4px; }
+}
+

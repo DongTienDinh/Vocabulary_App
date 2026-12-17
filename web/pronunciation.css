@@ -1,0 +1,93 @@
+.word-relations { align-items: baseline; }
+.pronunciation-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pronunciation-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text);
+  background: var(--panel-2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pronunciation-chip span { text-decoration: underline dotted var(--blue); text-underline-offset: 4px; }
+.pronunciation-chip small { color: var(--muted); font-size: .82em; }
+.pronunciation-chip:hover { background: var(--panel-hover); border-color: var(--blue); }
+.related-edit-note { margin: -5px 0 0; font-size: .92em; }
+
+#pronunciation-dialog { width: min(560px, calc(100vw - 26px)); padding: clamp(14px, 4vw, 24px); }
+#pronunciation-title { font-size: clamp(23px, 5vw, 33px); overflow-wrap: anywhere; }
+#pronunciation-dialog .dialog-head { align-items: start; }
+#pronunciation-dialog .dialog-head button { min-width: 42px; }
+.pronunciation-note { color: var(--muted); margin: 0 0 4px; }
+.pronunciation-ipa { margin: 6px 0; color: var(--blue); }
+.pronunciation-meaning { margin: 6px 0 14px; }
+.pronunciation-actions { margin: 10px 0 0; }
+.pronunciation-comparison {
+  margin-top: 16px;
+  padding: 12px;
+  background: var(--panel-inset);
+  border-inline-start: 3px solid var(--border-strong);
+}
+.pronunciation-comparison h3 { margin: 0 0 8px; font-size: 20px; }
+.pronunciation-comparison p { margin: 8px 0 0; color: var(--muted); }
+.pronunciation-meaning, .pronunciation-comparison p, .pronunciation-guide p, #pronunciation-status { font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+.pronunciation-audio { min-width: 0; padding: 5px 9px; }
+.pronunciation-audio svg { flex: none; }
+.pronunciation-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+}
+.pronunciation-pair > span { color: var(--muted); }
+.pronunciation-audio.audio-pair {
+  min-height: 45px;
+  align-self: stretch;
+  justify-content: start;
+  text-align: left;
+  line-height: 1.08;
+  font-size: 19px;
+  box-shadow: none;
+}
+.audio-pair span { min-width: 0; overflow-wrap: anywhere; }
+.audio-pair .ipa { display: block; margin-top: 3px; font-size: 12px; line-height: 1.28; }
+
+.pronunciation-guide { max-width: 980px; }
+.pronunciation-guide h1 { margin-bottom: 10px; scroll-margin-top: 14px; }
+.pronunciation-guide .pronunciation-intro { max-width: 64ch; margin: 0 0 18px; color: var(--muted); }
+.pronunciation-guide-section { margin-bottom: 18px; padding: clamp(12px, 2.4vw, 24px); background: var(--panel); border: 1px solid var(--border); }
+.pronunciation-guide-section h2 { font-size: 25px; }
+.pronunciation-guide-section header p { margin: 5px 0 14px; color: var(--muted); }
+.sound-rules, .pronunciation-extra { margin: 0; }
+.sound-rules > div, .pronunciation-extra > div {
+  display: grid;
+  grid-template-columns: minmax(55px, auto) minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 10px 0;
+}
+.sound-rules > div + div, .pronunciation-extra > div + div { border-top: 1px solid var(--border-subtle); }
+.sound-rules dt { padding-top: 2px; font-size: 17px; }
+.sound-rules dd, .pronunciation-extra dd { margin: 0; }
+.sound-rules dd > p, .pronunciation-extra dd > p { margin: 0 0 9px; }
+.sound-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr)); gap: 9px 14px; }
+.pronunciation-extra > div { grid-template-columns: minmax(115px, .4fr) minmax(0, 1fr); }
+.pronunciation-extra dd .pronunciation-pair { margin-bottom: 8px; max-width: 465px; }
+.pronunciation-sources, .pronunciation-sources a { color: var(--muted); }
+.pronunciation-sources a:hover { color: var(--text); }
+
+@media (max-width: 650px) {
+  .sidebar nav button { flex: 1 1 0; min-width: 0; min-height: 44px; }
+  .sidebar nav button span { display: none; }
+  .detail .word-relations { grid-template-columns: 1fr; }
+  .word-relations dd:not(:last-child) { margin-bottom: 4px; }
+  .pronunciation-chip { min-height: 42px; }
+}
+@media (max-width: 430px) {
+  .sound-rules > div, .pronunciation-extra > div { grid-template-columns: 1fr; }
+  .pronunciation-audio.audio-pair { font-size: 18px; }
+}
+

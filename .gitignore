@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+data/study.json
+data/study.tmp
+data/Tu_bai_doc_va_bai_nghe*.json
