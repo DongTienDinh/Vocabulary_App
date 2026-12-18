@@ -17,3 +17,9 @@ Mở [IELTS BuBU](http://127.0.0.1:8765/).
 Trong Render, chọn **New → Blueprint** và kết nối repo này. Blueprint dùng gói **Free**. Sau khi deploy, mở URL của service và đăng nhập bằng tài khoản `bubu` với mật khẩu `BUBU_PASSWORD` trong mục **Environment**. [Tài liệu Render Blueprint](https://render.com/docs/infrastructure-as-code)
 
 Bản web miễn phí lưu tiến độ tạm thời. Khi dịch vụ khởi động lại, ngủ hoặc deploy lại, lượt luyện và các thay đổi trên web có thể mất. [Giới hạn của Render Free](https://render.com/docs/free)
+
+## Deploy trên PythonAnywhere
+
+Dùng gói **Beginner** và chọn **Web → Add a new web app → Manual configuration**. Clone repo vào thư mục home, cài Flask 3.1 trở lên vào virtualenv và chọn virtualenv đó trong tab Web. Trong tệp WSGI, thêm đường dẫn repo vào `sys.path` rồi nhập `from pythonanywhere_wsgi import application`. Bật **Force HTTPS**. [Hướng dẫn Flask](https://help.pythonanywhere.com/pages/Flask/)
+
+Lưu mật khẩu riêng của tài khoản app `bubu` (ít nhất 16 ký tự) ở `~/.vocabulary-bubu/password` với quyền đọc và ghi chỉ cho chủ tài khoản. Tiến độ nằm trong `~/.vocabulary-bubu/study.json`. Gia hạn app trong tab Web mỗi tháng. [Giới hạn gói Beginner](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/)
