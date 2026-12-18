@@ -52,9 +52,10 @@ def deck_key(card):
     return day, deck, card["word"].casefold(), card["pos"].casefold()
 
 
-def load():
-    state = (json.loads(STATE.read_text(encoding="utf-8"))
-             if STATE.exists() else {"edits": {}, "attempts": []})
+def load(state=None):
+    if state is None:
+        state = (json.loads(STATE.read_text(encoding="utf-8"))
+                 if STATE.exists() else {"edits": {}, "attempts": []})
     cards = {}
     known = set()
     warnings = []
@@ -147,7 +148,7 @@ class App(SimpleHTTPRequestHandler):
         except OSError:
             self.json_reply({"error": "Không ghi được vào thư mục data."}, 500)
 
-def update(path, raw, state, cards):
+def update(path, raw, state, cards, today=None):
     if path == "/api/card":
         card_id = raw.get("id") or uuid4().hex
         if raw.get("id") and (not isinstance(card_id, str) or card_id not in cards):
@@ -181,7 +182,7 @@ def update(path, raw, state, cards):
         if type(raw.get("correct")) is not bool:
             raise ValueError("Kết quả luyện phải là đúng hoặc sai.")
         attempt = {"cardId": card_id, "mode": mode, "correct": raw["correct"],
-                   "date": date.today().isoformat(), "id": uuid4().hex}
+                   "date": (today or date.today()).isoformat(), "id": uuid4().hex}
         state["attempts"].append(attempt)
         return {"attempt": attempt}
     raise ValueError("Không tìm thấy thao tác.")

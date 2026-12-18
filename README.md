@@ -12,6 +12,12 @@ python server.py
 
 Mở [IELTS BuBU](http://127.0.0.1:8765/).
 
+## Deploy trên Vercel + Neon
+
+Import repo này vào **Vercel Hobby**, chọn nhánh `main` và kết nối **Neon Free** qua Marketplace. Đặt `DATABASE_URL` từ Neon và `BUBU_PASSWORD` (ít nhất 16 ký tự) trong **Environment Variables → Production**. Redeploy sau khi thêm biến môi trường. Đăng nhập app bằng tài khoản `bubu`. [Flask trên Vercel](https://vercel.com/docs/frameworks/backend/flask) · [Neon](https://vercel.com/marketplace/neon)
+
+Bộ từ trong `data/` cập nhật theo mỗi lần push. Tiến độ và các thay đổi trên web lưu trong Neon. Để chuyển dữ liệu cũ vào cơ sở dữ liệu mới, chạy `python migrate_study.py "<thư-mục-data>"` với `DATABASE_URL` đặt riêng trong môi trường.
+
 ## Deploy trên Render
 
 Trong Render, chọn **New → Blueprint** và kết nối repo này. Blueprint dùng gói **Free**. Sau khi deploy, mở URL của service và đăng nhập bằng tài khoản `bubu` với mật khẩu `BUBU_PASSWORD` trong mục **Environment**. [Tài liệu Render Blueprint](https://render.com/docs/infrastructure-as-code)
