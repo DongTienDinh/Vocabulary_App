@@ -109,4 +109,5 @@ def storage_error(error):
 @app.get("/")
 @app.get("/<path:filename>")
 def frontend(filename="index.html"):
-    return send_from_directory(ROOT / "web", filename)
+    mime_type = "font/woff2" if filename.endswith(".woff2") else None
+    return send_from_directory(ROOT / "web", filename, mimetype=mime_type)
