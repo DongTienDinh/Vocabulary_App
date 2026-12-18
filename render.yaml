@@ -2,20 +2,16 @@ services:
   - type: web
     name: vocabulary-bubu
     runtime: python
-    plan: 0.5c-512mb
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 cloud:app
     healthCheckPath: /healthz
-    disk:
-      name: bubu-study
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: BUBU_USERNAME
         value: bubu
       - key: BUBU_PASSWORD
         generateValue: true
       - key: BUBU_STATE_FILE
-        value: /var/data/study.json
+        value: /tmp/vocabulary-bubu/study.json
       - key: TZ
         value: Asia/Ho_Chi_Minh
