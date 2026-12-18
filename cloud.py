@@ -1,4 +1,4 @@
-"""Production entry point for the single-user IELTS BuBU app."""
+"""Production entry point for IELTS BuBU."""
 import hmac
 import os
 from contextlib import contextmanager
@@ -6,7 +6,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import psycopg
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
 from server import LOCK, MAX_BODY, ROOT, load, save, update
@@ -17,6 +17,14 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_BODY
 
 username = os.getenv("BUBU_USERNAME", "bubu").encode()
 password = os.getenv("BUBU_PASSWORD", "").encode()
+guest_username = b"anldt"
+
+
+def derive_guest_password(owner_password):
+    return hmac.digest(owner_password, b"ielts-bubu/anldt/password/v1", "sha256")[:16].hex()
+
+
+guest_password = os.getenv("BUBU_GUEST_PASSWORD", derive_guest_password(password)).encode()
 database_url = os.getenv("DATABASE_URL")
 on_vercel = os.getenv("BUBU_REQUIRE_DATABASE") == "1"
 configured_origin = os.getenv("BUBU_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL", "")
@@ -31,8 +39,11 @@ study_timezone = ZoneInfo("Asia/Ho_Chi_Minh")
 @contextmanager
 def study_data(*, writable=False):
     if database_url:
-        with study_session(database_url, writable=writable) as saved:
-            yield load(saved)
+        with study_session(database_url, writable=writable, guest=g.guest) as saved:
+            if g.guest:
+                yield saved, saved["edits"], []
+            else:
+                yield load(saved)
     else:
         with LOCK:
             saved, cards, warnings = load()
@@ -43,16 +54,23 @@ def study_data(*, writable=False):
 
 @app.before_request
 def authenticate():
+    g.guest = False
     if len(password) < 16 or (on_vercel and not database_url):
         return jsonify(error="IELTS BuBU chưa được cấu hình."), 503
     if request.endpoint == "health":
         return
     auth = request.authorization
     if auth and auth.type == "basic":
-        username_matches = hmac.compare_digest((auth.username or "").encode(), username)
-        password_matches = hmac.compare_digest((auth.password or "").encode(), password)
+        supplied_user = (auth.username or "").encode()
+        supplied_password = (auth.password or "").encode()
+        username_matches = hmac.compare_digest(supplied_user, username)
+        password_matches = hmac.compare_digest(supplied_password, password)
         if username_matches and password_matches:
             return
+        if database_url and hmac.compare_digest(supplied_user, guest_username):
+            if len(guest_password) >= 16 and hmac.compare_digest(supplied_password, guest_password):
+                g.guest = True
+                return
     return Response("Vui lòng đăng nhập IELTS BuBU.", status=401,
                     headers={"WWW-Authenticate": 'Basic realm="IELTS BuBU", charset="UTF-8"'})
 
@@ -74,7 +92,8 @@ def health():
 def state():
     with study_data() as (saved, cards, warnings):
         return jsonify(cards=list(cards.values()), attempts=saved["attempts"],
-                       today=datetime.now(study_timezone).date().isoformat(), warnings=warnings)
+                       today=datetime.now(study_timezone).date().isoformat(), warnings=warnings,
+                       showImportGuide=g.guest, cloudStorage=bool(database_url))
 
 
 @app.post("/api/card")

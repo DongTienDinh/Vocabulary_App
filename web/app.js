@@ -496,7 +496,11 @@ document.addEventListener("click", event => {
   if (button.dataset.audio) return playPronunciation(button);
   if (action === "toggle-theme") return applyTheme(currentTheme() === "light" ? "dark" : "light");
   if (action === "add") return editCard();
-  if (action === "import") return $("#import-file").click();
+  if (action === "import-guide") return $("#import-guide").showModal();
+  if (action === "import") {
+    $("#import-guide").close();
+    return $("#import-file").click();
+  }
   if (action === "close") return editor.close();
   if (action === "start") return go("practice");
   if (action === "edit") return editCard(currentCards().find(card => card.id === ui.selected));
@@ -545,6 +549,17 @@ window.addEventListener("DOMContentLoaded", async () => {
     renderDate();
     syncDecks();
     render();
+    if (ui.state.cloudStorage) $("#storage-label").textContent = "Lưu trực tuyến";
+    if (ui.state.showImportGuide) {
+      $("#show-import-guide").hidden = false;
+      const guideKey = "ielts-bubu-anldt-import-guide";
+      let seenGuide = false;
+      try {
+        seenGuide = localStorage.getItem(guideKey) === "seen";
+        localStorage.setItem(guideKey, "seen");
+      } catch {}
+      if (!seenGuide) $("#import-guide").showModal();
+    }
     window.addEventListener("focus", updateStudyDate);
     window.setInterval(updateStudyDate, 30_000);
     if (ui.state.warnings.length) notify(ui.state.warnings.join(" · "));

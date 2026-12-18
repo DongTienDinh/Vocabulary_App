@@ -50,8 +50,9 @@
       </section>
       <button type="button" class="button side-add" data-action="add"><span aria-hidden="true">+</span> Thêm từ</button>
       <button type="button" class="button secondary side-import" data-action="import">Nhập bộ JSON</button>
+      <button type="button" class="button secondary side-import side-guide" id="show-import-guide" data-action="import-guide" hidden>Hướng dẫn nhập từ</button>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
-      <span class="storage"><span aria-hidden="true"></span> Lưu trên máy</span>
+      <span class="storage"><span aria-hidden="true"></span> <span id="storage-label">Lưu trên máy</span></span>
     </aside>
 
     <main id="main">
@@ -68,6 +69,24 @@
       <div id="content" aria-busy="true"><p>Đang tải bộ từ…</p></div>
     </main>
   </div>
+
+  <dialog id="import-guide" aria-labelledby="import-guide-title" aria-describedby="import-guide-intro">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2 id="import-guide-title">Nhập bộ từ đầu tiên</h2>
+        <button type="submit" class="icon-button" aria-label="Đóng hướng dẫn">×</button>
+      </div>
+      <p id="import-guide-intro">Bạn có thể thêm từ từ một tệp JSON hoặc nhập từng từ bằng nút <strong>Thêm từ</strong>.</p>
+      <ol>
+        <li>Tải JSON mẫu, mở bằng trình soạn thảo văn bản rồi thay nội dung thẻ, tên bộ và ngày học.</li>
+        <li>Bấm <strong>Chọn tệp JSON</strong> để nhập. Khi bộ từ hiện ra, bấm <strong>Bắt đầu luyện</strong>.</li>
+      </ol>
+      <div class="actions">
+        <a class="button secondary" href="/mau-bo-tu.json" download>Tải JSON mẫu</a>
+        <button type="button" class="button primary" data-action="import" autofocus>Chọn tệp JSON</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="word-form">

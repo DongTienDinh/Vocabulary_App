@@ -475,7 +475,7 @@ a { color: inherit; }
   gap: 8px;
   align-items: center;
 }
-.storage span {
+.storage span[aria-hidden] {
   width: 9px;
   height: 9px;
   background: var(--lime);
@@ -1015,6 +1015,10 @@ dialog {
   max-height: 90dvh;
 }
 dialog::backdrop { background: var(--dialog-backdrop); }
+#import-guide { width: min(560px, 92vw); }
+#import-guide ol { padding-inline-start: 1.5em; }
+#import-guide li + li { margin-top: 0.6em; }
+#import-guide .actions { margin-top: 18px; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .form-grid label { display: grid; align-content: start; gap: 4px; }
@@ -1101,6 +1105,7 @@ summary { cursor: pointer; color: var(--blue); font-family: var(--font-body); fo
   .sidebar nav { grid-row: 2; grid-column: 1 / -1; display: flex; gap: 6px; }
   .sidebar nav button { flex: 1; padding: 7px 6px; justify-content: center; gap: 5px; font-size: 18px; }
   .side-import { grid-row: 4; grid-column: 1 / -1; justify-self: start; width: auto; margin-top: 0; min-height: 36px; padding: 4px 10px; font-size: 18px; }
+  .side-guide { grid-row: 5; }
   .side-set { grid-row: 3; grid-column: 1 / -1; border: 0; padding-top: 0; }
   .storage { display: none; }
   .deck-option { min-height: 42px; }
