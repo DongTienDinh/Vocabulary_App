@@ -328,7 +328,7 @@ function renderLearn() {
   const header = collecting ? `<section class="collection-header">
     <div><h1 id="collection-title" tabindex="-1">${esc(collectionDeck)}</h1>
     <p>${currentCards().length} từ đã lưu</p></div>
-    <div class="actions">${active ? wordButton("Bắt đầu luyện", "start") : ""}
+    <div class="actions">${active ? wordButton("Bắt đầu luyện", "start") + wordButton("Dịch câu Việt → Anh", "collection-translation", "primary") : ""}
     ${wordButton("Thêm từ vào bộ", "add", "primary")}</div></section>` : `<section class="hero">
     <div class="hero-copy"><div class="eyebrow">${active ? esc(active.deck) : "BỘ TỪ CỦA BẠN"}</div>
     <h1>Ôn Từ Vựng</h1><p>Đọc ví dụ, nghe phát âm và luyện phản xạ với bộ từ bạn chọn.</p>
@@ -356,15 +356,16 @@ function renderProgress() {
 }
 
 function render() {
-  $("#breadcrumb").textContent = ({learn:"TỪ VỰNG", practice:"LUYỆN TẬP", progress:"TIẾN ĐỘ", pronunciation:"ÂM CUỐI", grammar:"NGỮ PHÁP"})[ui.view];
+  $("#breadcrumb").textContent = ({learn:"TỪ VỰNG", practice:"LUYỆN TẬP", progress:"TIẾN ĐỘ", pronunciation:"ÂM CUỐI", grammar:"NGỮ PHÁP", collectionTranslation:"DỊCH CÂU"})[ui.view];
   for (const nav of document.querySelectorAll("[data-view]")) {
-    if (nav.dataset.view === ui.view) nav.setAttribute("aria-current","page");
+    if (nav.dataset.view === ui.view || (ui.view === "collectionTranslation" && nav.dataset.view === "practice")) nav.setAttribute("aria-current","page");
     else nav.removeAttribute("aria-current");
   }
   if (ui.view === "learn") renderLearn();
   else if (ui.view === "progress") renderProgress();
   else if (ui.view === "pronunciation") renderPronunciationGuide();
   else if (ui.view === "grammar") renderGrammar();
+  else if (ui.view === "collectionTranslation") renderCollectionTranslation();
   else renderPractice();
 }
 
@@ -372,6 +373,7 @@ function go(view) {
   resetQuestion();
   ui.view = view;
   if (view === "practice") startPractice();
+  if (view === "collectionTranslation") startCollectionTranslation();
   render();
   if (view === "pronunciation" || view === "grammar") {
     const heading = $("#content h1");
@@ -381,6 +383,7 @@ function go(view) {
 }
 
 function selectDeck(key, review, view = ui.view) {
+  if (view === "collectionTranslation" && key !== collectionDeck) view = "learn";
   deckPicker.open = false;
   if (!review) {
     $("summary", deckPicker).focus();
@@ -503,6 +506,7 @@ document.addEventListener("click", event => {
   }
   if (action === "close") return editor.close();
   if (action === "start") return go("practice");
+  if (action === "collection-translation") return go("collectionTranslation");
   if (action === "edit") return editCard(currentCards().find(card => card.id === ui.selected));
   if (action === "speak") {
     const card = ui.view === "practice" ? activeCard() : currentCards().find(item => item.id === ui.selected);

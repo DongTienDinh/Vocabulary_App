@@ -192,7 +192,7 @@ function renderPractice() {
     <p class="muted">${active ? esc(active.deck) + (ui.deck === collectionDeck ? "" : " · " + formatDate(active.date)) : "Thêm một bộ từ để bắt đầu luyện."}</p>
     <div class="mode-grid" role="group" aria-label="Chế độ luyện">${Object.entries(modes).map(([id,mode]) =>
       `<button type="button" class="mode" data-mode="${id}" aria-pressed="${id === play.mode}">
-        <span aria-hidden="true">${mode.icon}</span>${mode.label}</button>`).join("")}</div>
+        <span aria-hidden="true">${mode.icon}</span>${mode.label}</button>`).join("")}${ui.deck === collectionDeck ? `<button type="button" class="mode" data-action="collection-translation"><span aria-hidden="true">¶</span>Dịch câu Việt → Anh</button>` : ""}</div>
     <div class="toolbar">
       <label>Phạm vi <select id="practice-filter">
       <option value="all">Cả bộ</option>

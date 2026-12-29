@@ -1142,3 +1142,23 @@ summary { cursor: pointer; color: var(--blue); font-family: var(--font-body); fo
   .blast-word { transform: translateX(-50%) !important; }
   .button, .mode { transition: none; transform: none !important; }
 }
+
+/* Reading & Listening sentence translation */
+.ct-exercise { display: grid; gap: 16px; }
+.ct-exercise .section-head, .ct-exercise p, .ct-exercise h2 { margin: 0; }
+.ct-structure { display: grid; gap: 4px; padding: 12px 15px; border-left: 3px solid var(--border-strong); background: var(--panel-2); }
+.ct-structure strong { color: var(--accent-text); font-size: 1.1em; }
+.ct-prompt { font-size: clamp(24px, 3vw, 35px); line-height: 1.3; }
+.ct-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.ct-chip { min-height: 36px; padding: 6px 12px; font-size: 18px; }
+.ct-answer-label { font-weight: bold; }
+.ct-exercise textarea { width:100%; resize:vertical; min-height:110px; padding:12px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; font-size:22px; }
+.ct-hints { background:var(--panel-2); border:1px solid var(--border-subtle); padding:12px; border-radius:6px; }
+.ct-slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.ct-slot { color:var(--muted); font-size:20px; letter-spacing:1px; }
+.ct-slot.revealed, .ct-used { color:var(--accent-text); }
+.ct-missing { color:var(--answer-wrong-text, var(--text)); border-color:var(--answer-wrong-border); }
+.ct-model { font-size:26px; line-height:1.55; margin:10px 0; }
+.ct-word { display:inline; padding:0 2px; border:0; background:transparent; color:var(--accent-text); font:inherit; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.ct-dialog { width:min(520px,calc(100% - 30px)); padding:20px; border:1px solid var(--border); border-radius:8px; background:var(--panel); color:var(--text); }
+.ct-dialog::backdrop { background:rgba(0,0,0,.65); }
