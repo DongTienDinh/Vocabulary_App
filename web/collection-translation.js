@@ -51,7 +51,7 @@ function startCollectionTranslation() {
 }
 
 function resetCollectionQuestion() {
-  Object.assign(collectionTranslation,{hint:0,answer:"",checked:false,saving:false,saved:new Set(),rating:null,error:"",lookup:null});
+  Object.assign(collectionTranslation,{hint:0,answers:[],activeSlot:0,checked:false,saving:false,saved:new Set(),rating:null,error:""});
 }
 
 function collectionQueue() {
@@ -66,9 +66,97 @@ function collectionModel(question) {
   }).join("");
 }
 
-function collectionHints(question) {
-  const tokens = question.en.match(/[A-Za-z]+(?:'[A-Za-z]+)?[,.!?]?/g) || [];
-  return {total:tokens.length, markup:tokens.map((token,index) => `<span class="ct-slot${index < collectionTranslation.hint ? " revealed" : ""}">${index < collectionTranslation.hint ? esc(token) : "＿".repeat(token.replace(/[^A-Za-z]/g,"").length)}</span>`).join(" ")};
+function collectionTokens(question) {
+  return Array.from(question.en.matchAll(/([A-Za-z]+(?:['’][A-Za-z]+)*)([^A-Za-z\s'’]*)/g), match => ({word:match[1],punctuation:match[2]}));
+}
+
+function collectionSlotStatus(value, word) {
+  const input = value.toLowerCase().replace(/’/g,"'");
+  const target = word.toLowerCase().replace(/’/g,"'");
+  if (!input) return "empty";
+  if (input === target) return "correct";
+  return target.startsWith(input) ? "partial" : "incorrect";
+}
+
+function collectionSlotMarkup(tokens) {
+  const state = collectionTranslation;
+  return tokens.map(({word,punctuation},index) => {
+    const value = state.answers[index] || "";
+    return `<span class="ct-word-slot"><input class="ct-slot-input" data-ct-slot="${index}" data-status="${collectionSlotStatus(value,word)}" style="--slot-size:${Math.max(3,word.length+1)}ch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Từ ${index+1}, ${word.length} ký tự" placeholder="${"·".repeat(word.length)}" value="${esc(value)}" ${state.checked ? "readonly" : ""}><span class="ct-punctuation">${esc(punctuation)}</span></span>`;
+  }).join("");
+}
+
+function bindCollectionSlots(question) {
+  const state = collectionTranslation;
+  const tokens = collectionTokens(question);
+  const inputs = [...content.querySelectorAll("[data-ct-slot]")];
+  const focus = index => {
+    if (!inputs[index]) return;
+    state.activeSlot = index;
+    inputs[index].focus();
+    inputs[index].setSelectionRange(inputs[index].value.length,inputs[index].value.length);
+  };
+  const updateCount = () => {
+    const correct = tokens.filter(({word},index)=>collectionSlotStatus(state.answers[index] || "",word)==="correct").length;
+    $("#ct-slot-count").textContent = `${correct}/${tokens.length} từ đúng · ${state.hint} ký tự gợi ý`;
+    for (const button of content.querySelectorAll("#ct-hint-letter, #ct-hint")) button.disabled = correct === tokens.length;
+  };
+  const setValue = (index,value) => {
+    state.answers[index] = value;
+    inputs[index].value = value;
+    inputs[index].dataset.status = collectionSlotStatus(value,tokens[index].word);
+  };
+  const fillWords = (index,value) => {
+    const words = value.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g) || [];
+    words.slice(0,tokens.length-index).forEach((word,offset)=>setValue(index+offset,word));
+    updateCount();
+    focus(Math.min(index+words.length,tokens.length-1));
+  };
+  inputs.forEach((input,index)=>{
+    input.addEventListener("focus",()=>{state.activeSlot=index;});
+    if (state.checked) return;
+    input.addEventListener("input",()=>{
+      if (/\s/.test(input.value)) return fillWords(index,input.value);
+      const value = input.value.replace(/[^A-Za-z'’]/g,"");
+      setValue(index,value);
+      updateCount();
+    });
+    input.addEventListener("keydown",event=>{
+      if ((event.key === " " || event.key === "Enter") && input.value) {event.preventDefault();focus(index+1);}
+      else if (event.key === " ") event.preventDefault();
+      else if (event.key === "Backspace" && !input.value && index>0) {event.preventDefault();focus(index-1);}
+    });
+    input.addEventListener("paste",event=>{
+      const value=event.clipboardData.getData("text");
+      if (/\s/.test(value.trim())) {event.preventDefault();fillWords(index,value);}
+    });
+  });
+  const hint = wholeWord => {
+    let index=state.activeSlot;
+    const isCorrect=i=>collectionSlotStatus(state.answers[i] || "",tokens[i].word)==="correct";
+    if (isCorrect(index)) index=tokens.findIndex((_,i)=>i>index&&!isCorrect(i));
+    if (index<0) index=tokens.findIndex((_,i)=>!isCorrect(i));
+    if (index<0) return;
+    const word=tokens[index].word;
+    const current=state.answers[index] || "";
+    let prefix=0;
+    while (prefix<current.length && prefix<word.length && current[prefix].toLowerCase()===word[prefix].toLowerCase()) prefix++;
+    const next=wholeWord ? word : word.slice(0,Math.min(prefix+1,word.length));
+    state.hint+=Math.max(1,next.length-prefix);
+    setValue(index,next);
+    updateCount();
+    focus(index);
+  };
+  if (!state.checked) {
+    $("#ct-hint-letter").onclick=()=>hint(false);
+    $("#ct-hint").onclick=()=>hint(true);
+    $("#ct-check").onclick=()=>{
+      if (!state.answers.some(Boolean)) {focus(0);return;}
+      state.checked=true;
+      renderCollectionTranslation();
+    };
+  }
+  updateCount();
 }
 
 function collectionContains(answer, word) {
@@ -87,9 +175,7 @@ function renderCollectionTranslation() {
   $("#ct-filter").onchange = event => {state.filter=event.target.value;state.index=0;state.completed=0;resetCollectionQuestion();renderCollectionTranslation();};
   $("#ct-restart")?.addEventListener("click",()=>{state.index=0;state.completed=0;resetCollectionQuestion();renderCollectionTranslation();});
   if (!question) return;
-  $("#ct-answer").oninput = event => {state.answer=event.target.value;};
-  $("#ct-hint")?.addEventListener("click",()=>{state.hint++;renderCollectionTranslation();$("#ct-answer").focus();});
-  $("#ct-check")?.addEventListener("click",()=>{if (!state.answer.trim()) {$("#ct-answer").focus();return;}state.checked=true;renderCollectionTranslation();});
+  bindCollectionSlots(question);
   content.querySelectorAll("[data-ct-lookup]").forEach(button=>button.addEventListener("click",()=> {
     const card=question.targets.find(target=>target.card.id===button.dataset.ctLookup)?.card;
     if (card) openCollectionDefinition(card);
@@ -100,15 +186,16 @@ function renderCollectionTranslation() {
 
 function collectionQuestionMarkup(question,total) {
   const state = collectionTranslation;
-  const hints = collectionHints(question);
-  const matches = question.targets.filter(({surface,card})=>[surface,...usageForms(card)].some(word=>collectionContains(state.answer,word)));
-  const same = normalize(state.answer) === normalize(question.en);
+  const tokens = collectionTokens(question);
+  const answer = state.answers.join(" ");
+  const matches = question.targets.filter(({surface,card})=>[surface,...usageForms(card)].some(word=>collectionContains(answer,word)));
+  const same = tokens.every(({word},index)=>collectionSlotStatus(state.answers[index] || "",word)==="correct");
   return `<section class="exercise ct-exercise"><div class="section-head"><span class="tag">${esc(question.category)}</span><b>${state.index+1} / ${total}</b></div>
     <div class="ct-structure"><span class="muted">Cấu trúc nên dùng</span><strong>${esc(question.structure)}</strong></div>
     <h2 class="ct-prompt">${esc(question.vi)}</h2>
     <p class="muted">Từ mục tiêu · Bấm vào nghĩa để tra từ</p><div class="ct-chips">${question.targets.map(({card})=>`<button type="button" class="button secondary ct-chip" data-ct-lookup="${esc(card.id)}">${esc(card.vi)}</button>`).join("")}</div>
-    <label class="ct-answer-label" for="ct-answer">Câu tiếng Anh của bạn</label><textarea id="ct-answer" rows="3" placeholder="Nhập câu tiếng Anh..." ${state.checked ? "readonly" : ""}>${esc(state.answer)}</textarea>
-    ${!state.checked ? `<div class="ct-hints" aria-live="polite"><span class="muted">Gợi ý ${state.hint}/${hints.total} từ</span><div class="ct-slots">${hints.markup}</div></div><div class="actions"><button type="button" class="button secondary" id="ct-hint" ${state.hint>=hints.total?"disabled":""}>Gợi ý 1 từ</button><button type="button" class="button primary" id="ct-check">Kiểm tra</button></div>` : `<div class="feedback ${same ? "good" : ""}"><strong>${same ? "Trùng câu mẫu!" : "So sánh với câu mẫu"}</strong><p>${matches.length}/${question.targets.length} từ mục tiêu xuất hiện trong câu của bạn.</p><div class="ct-model" lang="en">${collectionModel(question)}</div><p class="muted">Bấm từ tiếng Anh để xem định nghĩa. Câu dịch khác vẫn có thể đúng nếu giữ nghĩa và ngữ pháp.</p><div class="ct-chips">${question.targets.map(target=>`<button type="button" class="button secondary ct-chip ${matches.includes(target)?"ct-used":"ct-missing"}" data-ct-lookup="${esc(target.card.id)}">${matches.includes(target)?"✓":"○"} ${esc(target.surface)}</button>`).join("")}</div></div><div class="actions"><button type="button" class="button primary" id="ct-right" ${state.saving||state.rating===false?"disabled":""}>${state.saving?"Đang lưu...":"Mình dịch đúng"}</button><button type="button" class="button secondary" id="ct-wrong" ${state.saving||state.rating===true?"disabled":""}>Cần ôn lại</button></div><p class="muted" role="status">${esc(state.error)}</p>`}
+    <div class="ct-answer-label">Câu tiếng Anh của bạn</div><div class="ct-hints"><p class="muted" id="ct-slot-count" aria-live="polite"></p><div class="ct-slots" role="group" aria-label="Điền từng từ trong câu">${collectionSlotMarkup(tokens)}</div><p class="muted ct-slot-note">Mỗi ô là một từ. Nhấn Space hoặc Tab để sang ô tiếp theo. Màu sắc đối chiếu với câu mẫu.</p></div>
+    ${!state.checked ? `<div class="actions"><button type="button" class="button secondary" id="ct-hint-letter">Gợi ý 1 chữ</button><button type="button" class="button secondary" id="ct-hint">Gợi ý 1 từ</button><button type="button" class="button primary" id="ct-check">Kiểm tra</button></div>` : `<div class="feedback ${same ? "good" : ""}"><strong>${same ? "Trùng câu mẫu!" : "So sánh với câu mẫu"}</strong><p>${matches.length}/${question.targets.length} từ mục tiêu xuất hiện trong câu của bạn.</p><div class="ct-model" lang="en">${collectionModel(question)}</div><p class="muted">Bấm từ tiếng Anh để xem định nghĩa. Câu dịch khác vẫn có thể đúng nếu giữ nghĩa và ngữ pháp.</p><div class="ct-chips">${question.targets.map(target=>`<button type="button" class="button secondary ct-chip ${matches.includes(target)?"ct-used":"ct-missing"}" data-ct-lookup="${esc(target.card.id)}">${matches.includes(target)?"✓":"○"} ${esc(target.surface)}</button>`).join("")}</div></div><div class="actions"><button type="button" class="button primary" id="ct-right" ${state.saving||state.rating===false?"disabled":""}>${state.saving?"Đang lưu...":"Mình dịch đúng"}</button><button type="button" class="button secondary" id="ct-wrong" ${state.saving||state.rating===true?"disabled":""}>Cần ôn lại</button></div><p class="muted" role="status">${esc(state.error)}</p>`}
   </section><dialog id="ct-definition" class="ct-dialog"><div class="dialog-head"><h2 id="ct-definition-title"></h2><button type="button" class="icon-button" id="ct-close" aria-label="Đóng">×</button></div><div id="ct-definition-body"></div></dialog>`;
 }
 
