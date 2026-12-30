@@ -1155,10 +1155,18 @@ summary { cursor: pointer; color: var(--blue); font-family: var(--font-body); fo
 .ct-hints { background:var(--panel-2); border:1px solid var(--border-subtle); padding:12px; border-radius:6px; }
 .ct-slots { display:flex; flex-wrap:wrap; align-items:center; gap:12px 9px; margin:12px 0; }
 .ct-word-slot { display:inline-flex; align-items:center; max-width:100%; }
-.exercise .ct-slot-input { flex:none; width:var(--slot-size); min-width:3.5ch; max-width:100%; padding:10px 5px; text-align:center; font-size:22px; font-family:var(--font-body); background:var(--bg); border:1px solid var(--border); color:var(--text); }
-.ct-slot-input::placeholder { color:var(--muted); opacity:.75; }
-.exercise .ct-slot-input[data-status="correct"] { color:var(--answer-right); background:var(--answer-right-bg); border-color:var(--answer-right-border); }
-.exercise .ct-slot-input[data-status="incorrect"] { color:var(--answer-wrong); background:var(--answer-wrong-bg); border-color:var(--answer-wrong-border); }
+.ct-slot-field { position:relative; display:inline-grid; font-family:var(--font-body); font-size:22px; width:calc(var(--slot-size) + 16px); max-width:100%; }
+.exercise .ct-slot-input, .ct-letter-overlay { grid-area:1/1; width:100%; min-width:0; padding:10px 7px; text-align:left; font:inherit; line-height:1.4; white-space:pre; border:1px solid var(--border); border-radius:0; }
+.exercise .ct-slot-input { position:relative; background:transparent; color:transparent; caret-color:var(--text); flex:none; }
+.ct-letter-overlay { overflow:hidden; pointer-events:none; background:var(--bg); }
+.ct-slot-field:has(input[data-status="correct"]) .ct-letter-overlay { background:var(--answer-right-bg); border-color:var(--answer-right-border); }
+.ct-slot-field:has(input[data-status="incorrect"]) .ct-letter-overlay { border-color:var(--answer-wrong-border); }
+.exercise .ct-slot-input[data-status="correct"] { border-color:var(--answer-right-border); }
+.exercise .ct-slot-input[data-status="incorrect"] { border-color:var(--answer-wrong-border); }
+.ct-letter-correct { color:var(--answer-right); }
+.ct-letter-incorrect { color:var(--answer-wrong); text-decoration:underline; }
+.ct-letter-empty { color:var(--muted); opacity:.7; }
+.ct-repeat-notice { padding:10px 12px; color:var(--answer-right); background:var(--answer-right-bg); border:1px solid var(--answer-right-border); }
 .ct-punctuation { font-size:24px; color:var(--muted); }
 .ct-slot-note { font-size:17px; }
 .ct-used { color:var(--accent-text); }

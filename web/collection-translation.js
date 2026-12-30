@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 // Original sentences for IELTS Writing and everyday communication. Targets use the saved spelling.
 const translationBank = [
@@ -51,7 +51,14 @@ function startCollectionTranslation() {
 }
 
 function resetCollectionQuestion() {
-  Object.assign(collectionTranslation,{hint:0,answers:[],activeSlot:0,checked:false,saving:false,saved:new Set(),rating:null,error:""});
+  Object.assign(collectionTranslation,{hint:0,answers:[],activeSlot:0,checked:false,saving:false,saved:new Set(),rating:null,error:"",round:1});
+}
+
+function repeatCollectionQuestion(round) {
+  resetCollectionQuestion();
+  collectionTranslation.round=round;
+  renderCollectionTranslation();
+  $("[data-ct-slot='0']")?.focus();
 }
 
 function collectionQueue() {
@@ -78,11 +85,19 @@ function collectionSlotStatus(value, word) {
   return target.startsWith(input) ? "partial" : "incorrect";
 }
 
+function collectionLetterMarkup(value,word) {
+  return Array.from(value,(char,index)=> {
+    const normalized = letter => (letter || "").toLowerCase().replace(/’/g,"'");
+    const correct = normalized(char) === normalized(word[index]);
+    return `<span class="ct-letter ${correct ? "ct-letter-correct" : "ct-letter-incorrect"}">${esc(char)}</span>`;
+  }).join("") + `<span class="ct-letter-empty">${"·".repeat(Math.max(0,word.length-value.length))}</span>`;
+}
+
 function collectionSlotMarkup(tokens) {
   const state = collectionTranslation;
   return tokens.map(({word,punctuation},index) => {
     const value = state.answers[index] || "";
-    return `<span class="ct-word-slot"><input class="ct-slot-input" data-ct-slot="${index}" data-status="${collectionSlotStatus(value,word)}" style="--slot-size:${Math.max(3,word.length+1)}ch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Từ ${index+1}, ${word.length} ký tự" placeholder="${"·".repeat(word.length)}" value="${esc(value)}" ${state.checked ? "readonly" : ""}><span class="ct-punctuation">${esc(punctuation)}</span></span>`;
+    return `<span class="ct-word-slot"><span class="ct-slot-field" style="--slot-size:${Math.max(3,word.length)}ch"><span class="ct-letter-overlay" aria-hidden="true">${collectionLetterMarkup(value,word)}</span><input class="ct-slot-input" data-ct-slot="${index}" data-status="${collectionSlotStatus(value,word)}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Từ ${index+1}, ${word.length} ký tự" value="${esc(value)}" ${state.checked ? "readonly" : ""}></span><span class="ct-punctuation">${esc(punctuation)}</span></span>`;
   }).join("");
 }
 
@@ -103,8 +118,12 @@ function bindCollectionSlots(question) {
   };
   const setValue = (index,value) => {
     state.answers[index] = value;
-    inputs[index].value = value;
-    inputs[index].dataset.status = collectionSlotStatus(value,tokens[index].word);
+    const input=inputs[index];
+    if (input.value !== value) input.value = value;
+    input.dataset.status = collectionSlotStatus(value,tokens[index].word);
+    const overlay=input.previousElementSibling;
+    overlay.innerHTML=collectionLetterMarkup(value,tokens[index].word);
+    overlay.scrollLeft=input.scrollLeft;
   };
   const fillWords = (index,value) => {
     const words = value.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g) || [];
@@ -114,6 +133,7 @@ function bindCollectionSlots(question) {
   };
   inputs.forEach((input,index)=>{
     input.addEventListener("focus",()=>{state.activeSlot=index;});
+    input.addEventListener("scroll",()=>{input.previousElementSibling.scrollLeft=input.scrollLeft;});
     if (state.checked) return;
     input.addEventListener("input",()=>{
       if (/\s/.test(input.value)) return fillWords(index,input.value);
@@ -152,6 +172,10 @@ function bindCollectionSlots(question) {
     $("#ct-hint").onclick=()=>hint(true);
     $("#ct-check").onclick=()=>{
       if (!state.answers.some(Boolean)) {focus(0);return;}
+      if (state.round===1 && tokens.every(({word},index)=>collectionSlotStatus(state.answers[index] || "",word)==="correct")) {
+        repeatCollectionQuestion(2);
+        return;
+      }
       state.checked=true;
       renderCollectionTranslation();
     };
@@ -182,6 +206,7 @@ function renderCollectionTranslation() {
   }));
   $("#ct-right")?.addEventListener("click",()=>saveCollectionRating(question,true));
   $("#ct-wrong")?.addEventListener("click",()=>saveCollectionRating(question,false));
+  $("#ct-repeat")?.addEventListener("click",()=>repeatCollectionQuestion(state.round));
 }
 
 function collectionQuestionMarkup(question,total) {
@@ -190,12 +215,13 @@ function collectionQuestionMarkup(question,total) {
   const answer = state.answers.join(" ");
   const matches = question.targets.filter(({surface,card})=>[surface,...usageForms(card)].some(word=>collectionContains(answer,word)));
   const same = tokens.every(({word},index)=>collectionSlotStatus(state.answers[index] || "",word)==="correct");
-  return `<section class="exercise ct-exercise"><div class="section-head"><span class="tag">${esc(question.category)}</span><b>${state.index+1} / ${total}</b></div>
+  return `<section class="exercise ct-exercise"><div class="section-head"><span class="tag">${esc(question.category)} · Lần ${state.round}/2</span><b>${state.index+1} / ${total}</b></div>
+    ${state.round===2 ? `<p class="ct-repeat-notice" role="status">✓ Đã đúng lần 1. Hãy viết lại câu này lần 2 để ghi nhớ.</p>` : ""}
     <div class="ct-structure"><span class="muted">Cấu trúc nên dùng</span><strong>${esc(question.structure)}</strong></div>
     <h2 class="ct-prompt">${esc(question.vi)}</h2>
     <p class="muted">Từ mục tiêu · Bấm vào nghĩa để tra từ</p><div class="ct-chips">${question.targets.map(({card})=>`<button type="button" class="button secondary ct-chip" data-ct-lookup="${esc(card.id)}">${esc(card.vi)}</button>`).join("")}</div>
-    <div class="ct-answer-label">Câu tiếng Anh của bạn</div><div class="ct-hints"><p class="muted" id="ct-slot-count" aria-live="polite"></p><div class="ct-slots" role="group" aria-label="Điền từng từ trong câu">${collectionSlotMarkup(tokens)}</div><p class="muted ct-slot-note">Mỗi ô là một từ. Nhấn Space hoặc Tab để sang ô tiếp theo. Màu sắc đối chiếu với câu mẫu.</p></div>
-    ${!state.checked ? `<div class="actions"><button type="button" class="button secondary" id="ct-hint-letter">Gợi ý 1 chữ</button><button type="button" class="button secondary" id="ct-hint">Gợi ý 1 từ</button><button type="button" class="button primary" id="ct-check">Kiểm tra</button></div>` : `<div class="feedback ${same ? "good" : ""}"><strong>${same ? "Trùng câu mẫu!" : "So sánh với câu mẫu"}</strong><p>${matches.length}/${question.targets.length} từ mục tiêu xuất hiện trong câu của bạn.</p><div class="ct-model" lang="en">${collectionModel(question)}</div><p class="muted">Bấm từ tiếng Anh để xem định nghĩa. Câu dịch khác vẫn có thể đúng nếu giữ nghĩa và ngữ pháp.</p><div class="ct-chips">${question.targets.map(target=>`<button type="button" class="button secondary ct-chip ${matches.includes(target)?"ct-used":"ct-missing"}" data-ct-lookup="${esc(target.card.id)}">${matches.includes(target)?"✓":"○"} ${esc(target.surface)}</button>`).join("")}</div></div><div class="actions"><button type="button" class="button primary" id="ct-right" ${state.saving||state.rating===false?"disabled":""}>${state.saving?"Đang lưu...":"Mình dịch đúng"}</button><button type="button" class="button secondary" id="ct-wrong" ${state.saving||state.rating===true?"disabled":""}>Cần ôn lại</button></div><p class="muted" role="status">${esc(state.error)}</p>`}
+    <div class="ct-answer-label">Câu tiếng Anh của bạn</div><div class="ct-hints"><p class="muted" id="ct-slot-count" aria-live="polite"></p><div class="ct-slots" role="group" aria-label="Điền từng từ trong câu">${collectionSlotMarkup(tokens)}</div><p class="muted ct-slot-note">Chữ xanh là đúng, chữ đỏ là sai so với câu mẫu. Nhấn Space hoặc Tab để sang ô tiếp theo.</p></div>
+    ${!state.checked ? `<div class="actions"><button type="button" class="button secondary" id="ct-hint-letter">Gợi ý 1 chữ</button><button type="button" class="button secondary" id="ct-hint">Gợi ý 1 từ</button><button type="button" class="button primary" id="ct-check">Kiểm tra</button></div>` : `<div class="feedback ${same ? "good" : ""}"><strong>${same ? "✓ Hoàn thành cả hai lần luyện!" : "So sánh với câu mẫu"}</strong><p>${matches.length}/${question.targets.length} từ mục tiêu xuất hiện trong câu của bạn.</p><div class="ct-model" lang="en">${collectionModel(question)}</div><p class="muted">Bấm từ tiếng Anh để xem định nghĩa. Câu dịch khác vẫn có thể đúng nếu giữ nghĩa và ngữ pháp.</p><div class="ct-chips">${question.targets.map(target=>`<button type="button" class="button secondary ct-chip ${matches.includes(target)?"ct-used":"ct-missing"}" data-ct-lookup="${esc(target.card.id)}">${matches.includes(target)?"✓":"○"} ${esc(target.surface)}</button>`).join("")}</div></div><div class="actions">${!same && !state.saving && state.saved.size===0 ? `<button type="button" class="button primary" id="ct-repeat">Làm lại câu này</button>` : ""}<button type="button" class="button primary" id="ct-right" ${state.saving||state.rating===false?"disabled":""}>${state.saving?"Đang lưu...":"Mình dịch đúng"}</button><button type="button" class="button secondary" id="ct-wrong" ${state.saving||state.rating===true?"disabled":""}>Cần ôn lại</button></div><p class="muted" role="status">${esc(state.error)}</p>`}
   </section><dialog id="ct-definition" class="ct-dialog"><div class="dialog-head"><h2 id="ct-definition-title"></h2><button type="button" class="icon-button" id="ct-close" aria-label="Đóng">×</button></div><div id="ct-definition-body"></div></dialog>`;
 }
 
