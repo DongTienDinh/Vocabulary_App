@@ -183,6 +183,11 @@ def update(path, raw, state, cards, today=None):
             raise ValueError("Kết quả luyện phải là đúng hoặc sai.")
         attempt = {"cardId": card_id, "mode": mode, "correct": raw["correct"],
                    "date": (today or date.today()).isoformat(), "id": uuid4().hex}
+        sentence_id = raw.get("sentenceId")
+        if sentence_id is not None:
+            if mode != "translate" or not isinstance(sentence_id, str) or not re.fullmatch(r"ct-[1-9]\d{0,5}", sentence_id):
+                raise ValueError("Mã câu dịch không hợp lệ.")
+            attempt["sentenceId"] = sentence_id
         state["attempts"].append(attempt)
         return {"attempt": attempt}
     raise ValueError("Không tìm thấy thao tác.")

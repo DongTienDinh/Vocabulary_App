@@ -28,25 +28,34 @@ const translationBank = [
   ["Giao tiếp", "Before + V-ing, S + should + V", "Trước khi kiểm tra mạch điện, bạn nên liên hệ với các phòng ban liên quan.", "Before checking the circuit, you should contact the relevant departments.", "circuit|departments"],
   ["Giao tiếp", "If + S + V, S + can + V", "Nếu bạn cho tôi biết các nguyên liệu, tôi có thể chuẩn bị món ăn cho các khán giả.", "If you tell me the ingredients, I can prepare the dish for the spectators.", "ingredient:ingredients|spectator:spectators"],
   ["Giao tiếp", "S + asked + object + to + V", "Các khán giả yêu cầu nhân viên bảo vệ mở cổng.", "The spectators asked the guard to open the gate.", "spectator:spectators|guard"],
-  ["Giao tiếp", "S + past simple + because + S + V", "Tôi đã hiểu nhầm lời hướng dẫn vì không biết phải đặt lưỡi ở đâu.", "I misunderstood the instructions because I did not know where to put my tongue.", "misunderstood|tongue"]
+  ["Giao tiếp", "S + past simple + because + S + V", "Tôi đã hiểu nhầm lời hướng dẫn vì không biết phải đặt lưỡi ở đâu.", "I misunderstood the instructions because I did not know where to put my tongue.", "misunderstood|tongue"],
+  ["Writing", "S + can improve + noun + by + V-ing", "Các trường danh giá có thể cải thiện khả năng đọc hiểu bằng cách cung cấp cơ sở vật chất tốt hơn.", "Prestigious schools can improve reading comprehension by providing better facilities.", "prestigious|comprehension|facilities"],
+  ["Writing", "Although + S + V, S + may + V", "Mặc dù các hình ảnh cầu kỳ trông đẹp mắt, những yếu tố gây mất tập trung có thể khiến học sinh bị lạc hướng.", "Although ornate images look attractive, distractive elements may leave students sidetracked.", "ornate|distractive|sidetracked"],
+  ["Giao tiếp", "We're off to + place + to + V", "Chúng tôi chuẩn bị đi đến quần đảo để nghỉ dưỡng và nhấp một ngụm trà sữa trân châu.", "We're off to the archipelago to relax and sip boba tea.", "we're off to|archipelago|sip|boba tea"],
+  ["Giao tiếp", "Would you like to + V?", "Bạn có muốn thử một chiếc khuyên tai và vài chiếc vòng cổ không?", "Would you like to try on an earring and some necklaces?", "try on|earring|necklaces"],
+  ["Giao tiếp", "If + S + V, S + may end up + V-ing", "Nếu bạn không chải tóc và đóng gói va li ngay bây giờ, cuối cùng bạn có thể bị muộn.", "If you do not brush your hair and pack your suitcase now, you may end up being late.", "brush hair:brush your hair|suitcase|end up"],
+  ["Giao tiếp", "S + chose + noun + because + S + V", "Tôi đã chọn sắc tím nhạt nhất vì nó gợi nhớ đến khoai môn.", "I chose the palest shade of purple because it reminded me of taro.", "palest|shade|taro"],
+  ["Writing", "S + is a blend of + noun + and + noun", "Bộ phim là sự pha trộn giữa hài hước và một câu chuyện về tuổi trưởng thành.", "The film is a blend of humour and a story about coming of age.", "blend|coming of age"],
+  ["Giao tiếp", "S + was so + adjective + that + S + V", "Cửa hàng hỗn loạn đến mức tôi thực sự đã quên nhận món quà miễn phí của mình.", "The shop was so chaotic that I literally forgot to collect my freebie.", "chaotic|literally|freebie"]
 ];
 
 let collectionTranslation = { bank:[], index:0, filter:"all", hint:0, answer:"", checked:false, saving:false, saved:new Set(), completed:0, error:"", lookup:null };
 
 function collectionQuestions(cards) {
   const byWord = new Map(cards.map(card => [normalize(card.word),card]));
-  return translationBank.flatMap(([category,structure,vi,en,words]) => {
+  return translationBank.flatMap(([category,structure,vi,en,words],index) => {
     const targets = words.split("|").map(word => {
       const [key, surface = key] = word.split(":");
       const card = byWord.get(normalize(key)) || byWord.get(normalize(surface));
       return card && {card,surface};
     });
-    return targets.every(Boolean) ? [{category,structure,vi,en,targets}] : [];
+    return targets.every(Boolean) ? [{id:`ct-${index+1}`,category,structure,vi,en,targets}] : [];
   });
 }
 
 function startCollectionTranslation() {
-  collectionTranslation = {bank:collectionQuestions(currentCards()),index:0,filter:"all",completed:0};
+  const completed = new Map(ui.state.attempts.filter(attempt=>attempt.sentenceId).map(attempt=>[attempt.sentenceId,attempt.correct]));
+  collectionTranslation = {bank:collectionQuestions(currentCards()),index:0,filter:"all",progress:"pending",completed};
   resetCollectionQuestion();
 }
 
@@ -62,12 +71,14 @@ function repeatCollectionQuestion(round) {
 }
 
 function collectionQueue() {
-  const {bank,filter} = collectionTranslation;
-  return bank.filter(question => filter === "all" || question.category === filter);
+  const {bank,filter,progress,completed} = collectionTranslation;
+  return bank.filter(question => (filter === "all" || question.category === filter) &&
+    (progress === "all" || (progress === "done" ? completed.get(question.id) === true : completed.get(question.id) !== true)));
 }
 
 function collectionModel(question) {
-  return question.en.split(/(\b[A-Za-z]+(?:'[A-Za-z]+)?\b)/g).map(token => {
+  const pattern = question.targets.map(target=>target.surface.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).sort((a,b)=>b.length-a.length).join("|");
+  return question.en.split(new RegExp(`(\\b(?:${pattern})\\b)`,"gi")).map(token => {
     const target = question.targets.find(({surface}) => normalize(surface) === normalize(token));
     return target ? `<button type="button" class="ct-word" data-ct-lookup="${esc(target.card.id)}">${esc(token)}</button>` : esc(token);
   }).join("");
@@ -142,7 +153,8 @@ function bindCollectionSlots(question) {
       updateCount();
     });
     input.addEventListener("keydown",event=>{
-      if ((event.key === " " || event.key === "Enter") && input.value) {event.preventDefault();focus(index+1);}
+      if (event.key === "Enter") {event.preventDefault();$("#ct-check")?.click();}
+      else if (event.key === " " && input.value) {event.preventDefault();focus(index+1);}
       else if (event.key === " ") event.preventDefault();
       else if (event.key === "Backspace" && !input.value && index>0) {event.preventDefault();focus(index-1);}
     });
@@ -178,6 +190,8 @@ function bindCollectionSlots(question) {
       }
       state.checked=true;
       renderCollectionTranslation();
+      $("#ct-repeat")?.focus();
+      if (!$("#ct-repeat")) $("#ct-right")?.focus();
     };
   }
   updateCount();
@@ -191,13 +205,23 @@ function renderCollectionTranslation() {
   const state = collectionTranslation;
   const queue = collectionQueue();
   const question = queue[state.index];
+  const done = state.bank.filter(item=>state.completed.get(item.id)===true).length;
   content.innerHTML = `<div class="section-head"><div><h1>Dịch câu Việt → Anh</h1><p class="muted">Reading &amp; Listening · Luyện dùng từ trong ngữ cảnh</p></div>${wordButton("Danh sách từ", "open-collection")}</div>
-  <div class="toolbar"><label>Chủ đề <select id="ct-filter"><option value="all">Tất cả</option><option>Writing</option><option>Giao tiếp</option></select></label><span class="tag">${queue.length} câu · ${state.completed} đã luyện</span></div>
-  ${!question ? `<section class="exercise"><h2>${queue.length ? "Hoàn thành bài luyện!" : "Chưa có câu phù hợp"}</h2><p>${queue.length ? "Bạn có thể luyện lại hoặc chọn chủ đề khác." : "Hãy thêm các từ vào bộ Reading & Listening để mở khóa bài tập."}</p><button class="button primary" id="ct-restart">Luyện lại</button></section>` : collectionQuestionMarkup(question,queue.length)}`;
+  <div class="toolbar"><label>Chủ đề <select id="ct-filter"><option value="all">Tất cả</option><option>Writing</option><option>Giao tiếp</option></select></label><label>Trạng thái <select id="ct-progress"><option value="pending">Chưa hoàn thành / cần ôn</option><option value="done">Đã dịch xong</option><option value="all">Tất cả câu</option></select></label><span class="tag">${done}/${state.bank.length} đã dịch · ${state.bank.length-done} chưa hoàn thành</span></div>
+  ${queue.length ? `<div class="toolbar"><label>Chọn câu <select id="ct-question-picker">${queue.map((item,index)=>`<option value="${index}">${state.completed.get(item.id)===true?"✓":state.completed.has(item.id)?"↻":"○"} Câu ${item.id.slice(3)} · ${esc(item.vi.slice(0,65))}${item.vi.length>65?"…":""}</option>`).join("")}</select></label></div>` : ""}
+  ${!question ? `<section class="exercise"><h2>Không còn câu trong mục này</h2><p>Chọn trạng thái hoặc chủ đề khác để luyện tiếp.</p><button class="button primary" id="ct-restart">Xem tất cả câu</button></section>` : collectionQuestionMarkup(question,queue.length)}`;
   $("#ct-filter").value = state.filter;
-  $("#ct-filter").disabled = state.saving || state.saved.size > 0;
-  $("#ct-filter").onchange = event => {state.filter=event.target.value;state.index=0;state.completed=0;resetCollectionQuestion();renderCollectionTranslation();};
-  $("#ct-restart")?.addEventListener("click",()=>{state.index=0;state.completed=0;resetCollectionQuestion();renderCollectionTranslation();});
+  $("#ct-progress").value = state.progress;
+  const changeQueue = () => {state.index=0;resetCollectionQuestion();renderCollectionTranslation();};
+  $("#ct-filter").onchange = event => {state.filter=event.target.value;changeQueue();};
+  $("#ct-progress").onchange = event => {state.progress=event.target.value;changeQueue();};
+  $("#ct-restart")?.addEventListener("click",()=>{state.progress="all";state.filter="all";changeQueue();});
+  const picker=$("#ct-question-picker");
+  if (picker) {
+    picker.value=String(state.index);
+    picker.onchange=event=>{state.index=Number(event.target.value);resetCollectionQuestion();renderCollectionTranslation();};
+  }
+  for (const select of content.querySelectorAll("#ct-filter,#ct-progress,#ct-question-picker")) select.disabled=state.saving||state.saved.size>0;
   if (!question) return;
   bindCollectionSlots(question);
   content.querySelectorAll("[data-ct-lookup]").forEach(button=>button.addEventListener("click",()=> {
@@ -220,8 +244,8 @@ function collectionQuestionMarkup(question,total) {
     <div class="ct-structure"><span class="muted">Cấu trúc nên dùng</span><strong>${esc(question.structure)}</strong></div>
     <h2 class="ct-prompt">${esc(question.vi)}</h2>
     <p class="muted">Từ mục tiêu · Bấm vào nghĩa để tra từ</p><div class="ct-chips">${question.targets.map(({card})=>`<button type="button" class="button secondary ct-chip" data-ct-lookup="${esc(card.id)}">${esc(card.vi)}</button>`).join("")}</div>
-    <div class="ct-answer-label">Câu tiếng Anh của bạn</div><div class="ct-hints"><p class="muted" id="ct-slot-count" aria-live="polite"></p><div class="ct-slots" role="group" aria-label="Điền từng từ trong câu">${collectionSlotMarkup(tokens)}</div><p class="muted ct-slot-note">Chữ xanh là đúng, chữ đỏ là sai so với câu mẫu. Nhấn Space hoặc Tab để sang ô tiếp theo.</p></div>
-    ${!state.checked ? `<div class="actions"><button type="button" class="button secondary" id="ct-hint-letter">Gợi ý 1 chữ</button><button type="button" class="button secondary" id="ct-hint">Gợi ý 1 từ</button><button type="button" class="button primary" id="ct-check">Kiểm tra</button></div>` : `<div class="feedback ${same ? "good" : ""}"><strong>${same ? "✓ Hoàn thành cả hai lần luyện!" : "So sánh với câu mẫu"}</strong><p>${matches.length}/${question.targets.length} từ mục tiêu xuất hiện trong câu của bạn.</p><div class="ct-model" lang="en">${collectionModel(question)}</div><p class="muted">Bấm từ tiếng Anh để xem định nghĩa. Câu dịch khác vẫn có thể đúng nếu giữ nghĩa và ngữ pháp.</p><div class="ct-chips">${question.targets.map(target=>`<button type="button" class="button secondary ct-chip ${matches.includes(target)?"ct-used":"ct-missing"}" data-ct-lookup="${esc(target.card.id)}">${matches.includes(target)?"✓":"○"} ${esc(target.surface)}</button>`).join("")}</div></div><div class="actions">${!same && !state.saving && state.saved.size===0 ? `<button type="button" class="button primary" id="ct-repeat">Làm lại câu này</button>` : ""}<button type="button" class="button primary" id="ct-right" ${state.saving||state.rating===false?"disabled":""}>${state.saving?"Đang lưu...":"Mình dịch đúng"}</button><button type="button" class="button secondary" id="ct-wrong" ${state.saving||state.rating===true?"disabled":""}>Cần ôn lại</button></div><p class="muted" role="status">${esc(state.error)}</p>`}
+    <div class="ct-answer-label">Câu tiếng Anh của bạn</div><div class="ct-hints"><p class="muted" id="ct-slot-count" aria-live="polite"></p><div class="ct-slots" role="group" aria-label="Điền từng từ trong câu">${collectionSlotMarkup(tokens)}</div><p class="muted ct-slot-note">Chữ xanh là đúng, chữ đỏ là sai so với câu mẫu. Space/Tab sang ô tiếp theo · Enter kiểm tra.</p></div>
+    ${!state.checked ? `<div class="actions"><button type="button" class="button secondary" id="ct-hint-letter">Gợi ý 1 chữ</button><button type="button" class="button secondary" id="ct-hint">Gợi ý 1 từ</button><button type="button" class="button primary" id="ct-check">Kiểm tra</button></div>` : `<div class="feedback ${same ? "good" : ""}"><strong>${same ? "✓ Hoàn thành cả hai lần luyện!" : "So sánh với câu mẫu"}</strong><p>${matches.length}/${question.targets.length} từ mục tiêu xuất hiện trong câu của bạn.</p><div class="ct-model" lang="en">${collectionModel(question)}</div><p class="muted">Bấm từ tiếng Anh để xem định nghĩa. Câu dịch khác vẫn có thể đúng nếu giữ nghĩa và ngữ pháp.</p><div class="ct-chips">${question.targets.map(target=>`<button type="button" class="button secondary ct-chip ${matches.includes(target)?"ct-used":"ct-missing"}" data-ct-lookup="${esc(target.card.id)}">${matches.includes(target)?"✓":"○"} ${esc(target.surface)}</button>`).join("")}</div></div><div class="actions">${!same && !state.saving && state.saved.size===0 ? `<button type="button" class="button primary" id="ct-repeat">Làm lại câu này</button>` : ""}<button type="button" class="button primary" id="ct-right" ${!same||state.saving||state.rating===false?"disabled":""}>${state.saving?"Đang lưu...":"Mình dịch đúng"}</button><button type="button" class="button secondary" id="ct-wrong" ${state.saving||state.rating===true?"disabled":""}>Cần ôn lại</button></div><p class="muted" role="status">${esc(state.error)}</p>`}
   </section><dialog id="ct-definition" class="ct-dialog"><div class="dialog-head"><h2 id="ct-definition-title"></h2><button type="button" class="icon-button" id="ct-close" aria-label="Đóng">×</button></div><div id="ct-definition-body"></div></dialog>`;
 }
 
@@ -238,16 +262,21 @@ async function saveCollectionRating(question,correct) {
   if (state.saving) return;
   state.saving=true;state.rating=correct;state.error="";renderCollectionTranslation();
   try {
-    for (const {card} of question.targets) {
+    for (const [index,{card}] of question.targets.entries()) {
       if (state.saved.has(card.id)) continue;
-      const result=await api("attempt",{cardId:card.id,mode:"translate",correct});
+      const sentenceId = index === question.targets.length-1 ? question.id : undefined;
+      const result=await api("attempt",{cardId:card.id,mode:"translate",correct,...(sentenceId ? {sentenceId} : {})});
       ui.state.attempts.push(result.attempt);
       state.saved.add(card.id);
     }
     updateStudyDate();
     refreshReviews();
     if (state !== collectionTranslation) return;
-    state.index++;state.completed++;resetCollectionQuestion();
+    state.completed.set(question.id,correct);
+    const queue=collectionQueue();
+    const previous=queue.findIndex(item=>item.id===question.id);
+    state.index=queue.length ? (previous<0 ? Math.min(state.index,queue.length-1) : (previous+1)%queue.length) : 0;
+    resetCollectionQuestion();
     if (state === collectionTranslation && ui.view === "collectionTranslation") renderCollectionTranslation();
   } catch (error) {
     state.saving=false;state.error=error.message+". Bấm lại để lưu tiếp.";
